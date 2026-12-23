@@ -112,6 +112,19 @@
   .segmented{display:flex;background:#eef1f8;border-radius:999px;padding:3px;flex:1;max-width:280px;}
   .seg{flex:1;padding:7px 8px;border-radius:999px;font-size:12.5px;font-weight:700;color:#5d6478;transition:background .18s,color .18s,box-shadow .18s;}
   .seg.active{background:#fff;color:var(--ink);box-shadow:0 3px 10px -4px rgba(36,42,76,.35);}
+  .shuffle-btn{margin-left:auto;padding:7px 11px;border-radius:999px;font-size:12px;font-weight:700;color:#5d6478;background:#eef1f8;border:1px solid transparent;white-space:nowrap;transition:background .18s,color .18s;} 
+  .shuffle-btn[aria-pressed="true"]{background:var(--primary-soft);color:#4b4bbd;border-color:#cfd0fb;}
+
+  /* ── 카드 이전/다음 화살표 ── */
+  .card-nav{display:flex;align-items:center;gap:8px;margin-top:10px;}
+  .card-arrow{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:3px;min-height:46px;padding:9px 12px;
+    border-radius:14px;font-size:14px;font-weight:800;letter-spacing:-.02em;color:#4b4bbd;
+    background:var(--primary-soft);border:1px solid #d9daf8;transition:transform .15s,opacity .2s;
+  }
+  .card-arrow span.arrow-mark{font-size:20px;line-height:1;font-weight:700;}
+  .card-arrow:active{transform:scale(.98);}
+  .card-arrow:disabled{opacity:.32;}
 
   /* ── progress ── */
   .progress-wrap{display:flex;align-items:center;gap:10px;margin:14px 0 12px;}
@@ -474,9 +487,9 @@
     </div>
   </section>
 
-  <section class="panel" data-view="test" aria-label="랜덤 플래시카드 테스트">
+  <section class="panel" data-view="test" aria-label="플래시카드 테스트">
     <div class="panel-head">
-      <h2>🎴 랜덤 복습 테스트</h2>
+      <h2>🎴 복습 플래시카드</h2>
       <span class="sub" id="queueInfo">한 번에 최대 20개</span>
     </div>
 
@@ -506,6 +519,7 @@
         <button class="seg active" type="button" data-dir="en2kr" aria-pressed="true">영어 → 뜻</button>
         <button class="seg" type="button" data-dir="kr2en" aria-pressed="false">뜻 → 영어</button>
       </div>
+      <button class="shuffle-btn" type="button" id="shuffleBtn" aria-pressed="false" title="순서를 무작위로 섞어요(기본은 단어장 순서대로)">🔀 섞기</button>
     </div>
 
     <div class="progress-wrap">
@@ -525,6 +539,11 @@
 
       <div class="stage-alt" id="summaryPanel" hidden></div>
       <div class="stage-alt" id="emptyPanel" hidden></div>
+    </div>
+
+    <div class="card-nav" id="cardNav" hidden>
+      <button class="card-arrow" type="button" id="prevCard" aria-label="이전 단어"><span class="arrow-mark" aria-hidden="true">‹</span> 이전</button>
+      <button class="card-arrow" type="button" id="nextCard" aria-label="다음 단어">다음 <span class="arrow-mark" aria-hidden="true">›</span></button>
     </div>
 
     <div class="rate-row">
@@ -630,7 +649,7 @@
   'use strict';
 
   var STORAGE_KEY = 'voca-flashcard-v2';
-  var DATA_VERSION = 2;
+  var DATA_VERSION = 3;
   var DEFAULT_SIZE = 20;
   var LIST_PAGE = 100;
   var memoryStore = null;      // localStorage를 못 쓸 때의 임시 저장
@@ -648,6 +667,7 @@
     listLimit: LIST_PAGE,
     weekBucket: null,
     dir: 'en2kr',
+    shuffle: false,
     pickDay: null,
     tab: 'test',
     queue: [],
@@ -1095,6 +1115,31 @@
     [15, 'go', '가다', 'goʊ', 'Let us go home now.'],
     [15, 'continue', '계속하다', 'kənˈtɪnju', 'Please continue your story.'],
     [15, 'stay', '머물다', 'steɪ', 'Please stay here with me.'],
+    [16, 'morning', '아침', 'ˈmɔrnɪŋ', 'I go to school in the morning.'],
+    [16, 'breakfast', '아침 식사', 'ˈbrɛkfəst', 'We have breakfast at seven.'],
+    [16, 'wake', '(잠에서) 깨다', 'weɪk', 'I wake up at seven.'],
+    [16, 'afternoon', '오후', 'ˌæftərˈnun', 'We play outside in the afternoon.'],
+    [16, 'lunch', '점심 식사', 'lʌnʧ', 'I eat lunch at school.'],
+    [16, 'eat', '먹다', 'it', 'We eat fruit every day.'],
+    [16, 'evening', '저녁', 'ˈivnɪŋ', 'We watch TV in the evening.'],
+    [16, 'dinner', '저녁 식사', 'ˈdɪnər', 'My mom makes dinner for us.'],
+    [16, 'drink', '마시다', 'drɪŋk', 'Drink some water, please.'],
+    [16, 'night', '밤', 'naɪt', 'Good night, Mom and Dad!'],
+    [16, 'sleep', '잠자다', 'slip', 'I sleep with my teddy bear.'],
+    [16, 'dream', '꿈을 꾸다', 'drim', 'I had a funny dream.'],
+    [16, 'ready', '준비가 된', 'ˈrɛdi', 'I am ready to go now.'],
+    [16, 'early', '일찍, 이른', 'ˈɜrli', 'I got up early today.'],
+    [16, 'late', '늦은, 지각한', 'leɪt', 'Do not be late for school.'],
+    [16, 'busy', '바쁜', 'ˈbɪzi', 'My dad is very busy today.'],
+    [16, 'homework', '숙제', 'ˈhoʊmˌwɜrk', 'I do my homework before dinner.'],
+    [16, 'arrive', '도착하다', 'əˈraɪv', 'We arrive at school early.'],
+    [16, 'home', '집', 'hoʊm', 'I am home now, Mom.'],
+    [16, 'begin', '시작하다', 'bɪˈgɪn', 'Let us begin the game.'],
+    [16, 'finish', '끝내다, 마치다', 'ˈfɪnɪʃ', 'I finish my homework now.'],
+    [16, 'end', '끝, 끝내다', 'ɛnd', 'The story has a happy end.'],
+    [16, 'hear', '듣다', 'hir', 'I can hear a bird.'],
+    [16, 'open', '열다', 'ˈoʊpən', 'Open the door, please.'],
+    [16, 'health', '건강', 'hɛlθ', 'Fruit is good for your health.'],
     [20, 'number', '숫자', 'ˈnʌmbər', 'What is your number?'],
     [20, 'zero', '0, 영', 'ˈziroʊ', 'The answer is zero.'],
     [20, 'one', '1, 하나', 'wʌn', 'I have one small cat.'],
@@ -1297,14 +1342,76 @@
 
   /* ───────── 교재 MP3 원어민 발음 클립 ─────────
      교재 녹음에서 단어별 발화 구간을 재어 둔 표.
-     형식: { Day: { src: 'audio/day15.mp3', words: { '단어': [발화시작초, 발화끝초] } } }
+     형식: { Day: { src: 'audio/day7.mp3', words: { '단어': [발화시작초, 발화끝초] } } }
      초 값은 오디오 파형의 무음 구간을 분석해 잰 실제 발화 지점이고, 재생할 때 앞뒤로 조금씩 여유를 붙인다.
-     Day 15: 교재 녹음(3분 10초)에서 단어 25개를 **발음 2회씩 통째로** 잘라 audio/day15.mp3(91.8초)로 만들었다.
-       단어마다 ① 앞 무음 0.45초 ② 1회차 발음 ③ 원음 그대로의 사이 무음(약 0.94초) ④ 2회차 발음 ⑤ 뒤 무음 0.60초
+     Day 7 · Day 15 · Day 16: 교재 녹음에서 단어 25개(15·16은 25개, 16에는 녹음에만 있는 join 포함)를 **발음 2회씩 통째로** 잘라
+       audio/day7.mp3(88.2초) · audio/day15.mp3(91.8초) · audio/day16.mp3(94.9초)로 만들었다.
+       단어마다 ① 앞 무음 0.45초 ② 1회차 발음 ③ 원음 그대로의 사이 무음(약 1.0~1.1초) ④ 2회차 발음 ⑤ 뒤 무음 0.60초
        순서이고, 클립과 클립 사이 무음은 1.05초라 이웃 단어 소리가 섞이지 않는다.
        발화는 원본 파형이 완전한 디지털 무음(0)에서 끊기는 지점을 그대로 잘라 썼기 때문에 앞 음절이 잘릴 여지가 없다.
-       아래 초는 완성된 day15.mp3를 다시 풀어서 잰 값이다([1회차 시작, 2회차 끝]). */
+       아래 초는 완성된 mp3를 다시 풀어서 잰 값이다([1회차 시작, 2회차 끝]). */
   var AUDIO_CLIPS = {
+    7: {
+      src: 'audio/day7.mp3?v=1',
+      words: {
+        'you': [0.449, 2.674],
+        'they': [3.722, 6.246],
+        'we': [7.293, 9.848],
+        'chat': [10.900, 13.060],
+        'voice': [14.108, 16.612],
+        'laugh': [17.665, 19.920],
+        'smile': [20.972, 23.591],
+        'tease': [24.644, 27.128],
+        'fight': [28.181, 30.421],
+        'hate': [31.463, 33.624],
+        'very': [34.681, 37.270],
+        'with': [38.323, 40.433],
+        'true': [41.486, 43.930],
+        'false': [44.983, 47.422],
+        'forget': [48.475, 51.184],
+        'mistake': [52.231, 55.050],
+        'promise': [56.102, 58.607],
+        'appointment': [59.664, 62.688],
+        'keep': [63.740, 65.741],
+        'secret': [66.788, 69.377],
+        'gather': [70.425, 72.914],
+        'meeting': [73.962, 76.601],
+        'agree': [77.654, 80.302],
+        'letter': [81.355, 83.834],
+        'send': [84.902, 87.546]
+      }
+    },
+    16: {
+      src: 'audio/day16.mp3?v=1',
+      words: {
+        'morning': [0.454, 3.063],
+        'breakfast': [4.116, 7.104],
+        'wake': [8.156, 10.501],
+        'afternoon': [11.549, 14.692],
+        'lunch': [15.739, 18.239],
+        'eat': [19.291, 21.521],
+        'evening': [22.614, 25.377],
+        'dinner': [26.430, 28.879],
+        'drink': [29.927, 32.322],
+        'night': [33.374, 35.859],
+        'sleep': [36.906, 39.745],
+        'dream': [40.797, 43.237],
+        'ready': [44.289, 46.714],
+        'early': [47.771, 50.385],
+        'late': [51.438, 54.192],
+        'busy': [55.244, 57.819],
+        'homework': [58.871, 61.710],
+        'arrive': [62.757, 65.656],
+        'home': [66.723, 69.108],
+        'begin': [70.161, 72.869],
+        'finish': [73.932, 76.706],
+        'end': [77.753, 80.108],
+        'hear': [81.190, 83.630],
+        'open': [84.678, 87.451],
+        'health': [88.499, 90.699],
+        'join': [91.746, 94.296]
+      }
+    },
     15: {
       src: 'audio/day15.mp3?v=3',
       words: {
@@ -1337,42 +1444,100 @@
     }
   };
 
-  /* ───────── 단어 사진 (Day 15) ─────────
-     Day 15 스물다섯 단어에만 붙는 실사 사진. images/day15/ 아래에 560×266(약 2:1) JPEG(장당 20~45KB)로 넣어 두었다.
+  /* ───────── 단어 사진 (Day 7 · Day 15 · Day 16) ─────────
+     해당 Day 스물다섯 단어에만 붙는 실사 사진. images/day{7,15,16}/ 아래에 560×266(약 2:1) JPEG(장당 17~55KB)로 넣어 두었다.
      외부 링크(핫링크) 없이 저장소 안 파일만 쓰고, 다른 Day 단어나 직접 추가한 단어는 사진 없이 기존과 똑같이 보인다.
-     단어 철자(소문자)로 찾으므로, 저장된 단어장(localStorage)이든 새로 추가한 단어든 Day 15 철자가 같으면 사진이 붙는다. */
-  var DAY15_PHOTOS = {
-    'free time': 'images/day15/free-time.jpg',
-    'picnic': 'images/day15/picnic.jpg',
-    'relax': 'images/day15/relax.jpg',
-    'rest': 'images/day15/rest.jpg',
-    'gym': 'images/day15/gym.jpg',
-    'schedule': 'images/day15/schedule.jpg',
-    'plan': 'images/day15/plan.jpg',
-    'downtown': 'images/day15/downtown.jpg',
-    'travel': 'images/day15/travel.jpg',
-    'trip': 'images/day15/trip.jpg',
-    'vacation': 'images/day15/vacation.jpg',
-    'hide': 'images/day15/hide.jpg',
-    'library': 'images/day15/library.jpg',
-    'choose': 'images/day15/choose.jpg',
-    'pick': 'images/day15/pick.jpg',
-    'lend': 'images/day15/lend.jpg',
-    'diary': 'images/day15/diary.jpg',
-    'write': 'images/day15/write.jpg',
-    'study': 'images/day15/study.jpg',
-    'hit': 'images/day15/hit.jpg',
-    'cry': 'images/day15/cry.jpg',
-    'fix': 'images/day15/fix.jpg',
-    'go': 'images/day15/go.jpg',
-    'continue': 'images/day15/continue.jpg',
-    'stay': 'images/day15/stay.jpg'
+     단어 철자(소문자)로 찾으므로, 저장된 단어장(localStorage)이든 새로 추가한 단어든 해당 Day 철자가 같으면 사진이 붙는다. */
+  var DAY_PHOTOS = {
+    7: {
+      'you': 'images/day7/you.jpg',
+      'they': 'images/day7/they.jpg',
+      'we': 'images/day7/we.jpg',
+      'chat': 'images/day7/chat.jpg',
+      'voice': 'images/day7/voice.jpg',
+      'laugh': 'images/day7/laugh.jpg',
+      'smile': 'images/day7/smile.jpg',
+      'tease': 'images/day7/tease.jpg',
+      'fight': 'images/day7/fight.jpg',
+      'hate': 'images/day7/hate.jpg',
+      'very': 'images/day7/very.jpg',
+      'with': 'images/day7/with.jpg',
+      'true': 'images/day7/true.jpg',
+      'false': 'images/day7/false.jpg',
+      'forget': 'images/day7/forget.jpg',
+      'mistake': 'images/day7/mistake.jpg',
+      'promise': 'images/day7/promise.jpg',
+      'appointment': 'images/day7/appointment.jpg',
+      'keep': 'images/day7/keep.jpg',
+      'secret': 'images/day7/secret.jpg',
+      'gather': 'images/day7/gather.jpg',
+      'meeting': 'images/day7/meeting.jpg',
+      'agree': 'images/day7/agree.jpg',
+      'letter': 'images/day7/letter.jpg',
+      'send': 'images/day7/send.jpg'
+    },
+    15: {
+      'free time': 'images/day15/free-time.jpg',
+      'picnic': 'images/day15/picnic.jpg',
+      'relax': 'images/day15/relax.jpg',
+      'rest': 'images/day15/rest.jpg',
+      'gym': 'images/day15/gym.jpg',
+      'schedule': 'images/day15/schedule.jpg',
+      'plan': 'images/day15/plan.jpg',
+      'downtown': 'images/day15/downtown.jpg',
+      'travel': 'images/day15/travel.jpg',
+      'trip': 'images/day15/trip.jpg',
+      'vacation': 'images/day15/vacation.jpg',
+      'hide': 'images/day15/hide.jpg',
+      'library': 'images/day15/library.jpg',
+      'choose': 'images/day15/choose.jpg',
+      'pick': 'images/day15/pick.jpg',
+      'lend': 'images/day15/lend.jpg',
+      'diary': 'images/day15/diary.jpg',
+      'write': 'images/day15/write.jpg',
+      'study': 'images/day15/study.jpg',
+      'hit': 'images/day15/hit.jpg',
+      'cry': 'images/day15/cry.jpg',
+      'fix': 'images/day15/fix.jpg',
+      'go': 'images/day15/go.jpg',
+      'continue': 'images/day15/continue.jpg',
+      'stay': 'images/day15/stay.jpg'
+    },
+    16: {
+      'morning': 'images/day16/morning.jpg',
+      'breakfast': 'images/day16/breakfast.jpg',
+      'wake': 'images/day16/wake.jpg',
+      'afternoon': 'images/day16/afternoon.jpg',
+      'lunch': 'images/day16/lunch.jpg',
+      'eat': 'images/day16/eat.jpg',
+      'evening': 'images/day16/evening.jpg',
+      'dinner': 'images/day16/dinner.jpg',
+      'drink': 'images/day16/drink.jpg',
+      'night': 'images/day16/night.jpg',
+      'sleep': 'images/day16/sleep.jpg',
+      'dream': 'images/day16/dream.jpg',
+      'ready': 'images/day16/ready.jpg',
+      'early': 'images/day16/early.jpg',
+      'late': 'images/day16/late.jpg',
+      'busy': 'images/day16/busy.jpg',
+      'homework': 'images/day16/homework.jpg',
+      'arrive': 'images/day16/arrive.jpg',
+      'home': 'images/day16/home.jpg',
+      'begin': 'images/day16/begin.jpg',
+      'finish': 'images/day16/finish.jpg',
+      'end': 'images/day16/end.jpg',
+      'hear': 'images/day16/hear.jpg',
+      'open': 'images/day16/open.jpg',
+      'health': 'images/day16/health.jpg'
+    }
   };
 
   function photoFor(w) {
     if (!w || typeof w.word !== 'string') return '';
-    if (typeof dayOf === 'function' && dayOf(w) !== 15) return '';
-    return DAY15_PHOTOS[w.word.trim().toLowerCase()] || '';
+    var day = (typeof dayOf === 'function') ? dayOf(w) : null;
+    var map = day && DAY_PHOTOS[day];
+    if (!map) return '';
+    return map[w.word.trim().toLowerCase()] || '';
   }
 
   function defaultWords() {
@@ -1828,7 +1993,9 @@
     if (state.filter === 'picked') ensurePickDay();
     var pool = activePool();
     var limit = sessionLimit(pool);
-    state.queue = shuffle(pool).map(function (w) { return w.id; }).slice(0, limit);
+    // 기본은 단어장 원래 순서대로(1번→2번→…). 🔀 섞기 버튼을 켰을 때만 무작위로 섞는다.
+    var ordered = state.shuffle ? shuffle(pool) : pool;
+    state.queue = ordered.map(function (w) { return w.id; }).slice(0, limit);
     state.idx = 0;
     state.results = [];
     state.done = false;
@@ -2548,7 +2715,7 @@
     $('queueInfo').textContent = total
       ? (state.filter === 'day' && state.day ? 'Day ' + state.day + ' · ' + total + '개 카드'
         : state.filter === 'picked' ? (state.pickDay ? 'Day ' + state.pickDay + ' 선택 · ' + total + '개 카드' : '📌 선택 ' + total + '개 카드')
-        : (state.size ? '랜덤 ' + total + '개 카드' : '전체 ' + total + '개 카드'))
+        : (state.shuffle ? '🔀 섞어서 ' + total + '개 카드' : '순서대로 ' + total + '개 카드'))
       : '한 번에 최대 20개';
   }
 
@@ -2556,6 +2723,7 @@
     var card = $('flipCard');
     var summary = $('summaryPanel');
     var empty = $('emptyPanel');
+    var nav = $('cardNav');
 
     card.classList.remove('flipped');
     state.flipped = false;
@@ -2569,6 +2737,7 @@
 
     if (!state.words.length) {
       card.hidden = true; summary.hidden = true; empty.hidden = false;
+      if (nav) nav.hidden = true;
       empty.innerHTML =
         '<div class="big-emoji">🌱</div><h3>아직 단어장이 비어 있어요</h3>' +
         '<p>아래에서 학원 단어를 추가하거나,<br>위의 <b>예시 초기화</b>를 눌러 20개 예시로 시작해 보세요.</p>';
@@ -2578,6 +2747,7 @@
 
     if (state.idx >= state.queue.length) {
       card.hidden = true; empty.hidden = true;
+      if (nav) nav.hidden = true;
       if (state.results.length) {
         showSummary();
       } else {
@@ -2600,7 +2770,26 @@
     $('faceFront').innerHTML = faceHTML(w, 'front');
     $('faceBack').innerHTML = faceHTML(w, 'back');
     setRatingEnabled(true);
+    if (nav) {
+      nav.hidden = false;
+      $('prevCard').disabled = state.idx <= 0;
+      $('nextCard').disabled = state.idx >= state.queue.length - 1;
+    }
     renderProgress();
+  }
+
+  /* 화살표로 채점 없이 앞/뒤 카드로 자유롭게 넘긴다. 카드가 바뀌면 앞면으로 초기화된다. */
+  function goCard(delta) {
+    if (!state.queue.length || state.tab !== 'test') return;
+    var next = state.idx + delta;
+    if (state.done) {
+      if (delta < 0) { state.done = false; next = state.queue.length - 1; }
+      else return;
+    }
+    if (next < 0 || next >= state.queue.length) return;
+    state.idx = next;
+    state.flipped = false;
+    renderCard();
   }
 
   function emptyMessage() {
@@ -2685,7 +2874,12 @@
     var w = currentWord();
     if (!w) return;
     w.reviews.push({ at: new Date().toISOString(), grade: grade });
-    state.results.push({ id: w.id, word: w.word, meaning: w.meaning, grade: grade });
+    var rec = { id: w.id, word: w.word, meaning: w.meaning, grade: grade };
+    var seen = false;
+    for (var ri = 0; ri < state.results.length; ri++) {
+      if (state.results[ri].id === w.id) { state.results[ri] = rec; seen = true; break; }
+    }
+    if (!seen) state.results.push(rec);
     save();
     state.idx++;
     if (state.idx >= state.queue.length) {
@@ -3155,6 +3349,16 @@
       startSession();
     });
 
+    $('shuffleBtn').addEventListener('click', function () {
+      state.shuffle = !state.shuffle;
+      $('shuffleBtn').setAttribute('aria-pressed', state.shuffle ? 'true' : 'false');
+      startSession();
+      toast(state.shuffle ? '카드 순서를 무작위로 섞었어요' : '단어장 순서대로 나와요');
+    });
+
+    $('prevCard').addEventListener('click', function () { goCard(-1); });
+    $('nextCard').addEventListener('click', function () { goCard(1); });
+
     document.querySelector('.segmented').addEventListener('click', function (e) {
       var seg = e.target.closest('[data-dir]');
       if (!seg) return;
@@ -3168,8 +3372,7 @@
     });
 
     var card = $('flipCard');
-    card.addEventListener('click', function (e) {
-      if (!e.target || !e.target.closest) return;
+    card.addEventListener('click', function (e) {      if (!e.target || !e.target.closest) return;
       var speakEl = e.target.closest('[data-speak]');
       if (speakEl) {
         e.stopPropagation();
@@ -3284,6 +3487,11 @@
       var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (state.tab === 'test' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault();
+        goCard(e.key === 'ArrowLeft' ? -1 : 1);
+        return;
+      }
       if (state.done || !state.queue.length) return;
       if (e.key === '1') rateCard('know');
       else if (e.key === '2') rateCard('unsure');
@@ -3360,6 +3568,20 @@
     return added;
   }
 
+  // 2026-12-23 Day 16 추가: 예전 저장본(version 2)에도 Day 16 단어 25개를 Day 15 바로 뒤에 넣어 준다.
+  function mergeDay16() {
+    var has = state.words.some(function (w) { return dayOf(w) === 16; });
+    if (has) return 0;
+    var add = defaultWords().filter(function (w) { return w.day === 16; });
+    var pos = state.words.length;
+    for (var i = 0; i < state.words.length; i++) {
+      var d = dayOf(state.words[i]);
+      if (d !== null && d <= 15) pos = i + 1;
+    }
+    Array.prototype.splice.apply(state.words, [pos, 0].concat(add));
+    return add.length;
+  }
+
   function normalizeWord(w) {
     var day = Number(w && w.day);
     return {
@@ -3390,7 +3612,9 @@
 
     var saved = load();
     var legacy = false;
+    var savedVer = 0;
     if (saved && Array.isArray(saved.words)) {
+      savedVer = Number(saved.version) || 0;
       state.words = saved.words.map(normalizeWord).filter(function (w) { return w.word; });
       // Day 정보가 하나도 없는 저장본 = 교재 단어 반영 전 버전
       legacy = state.words.length > 0 && !state.words.some(function (w) { return w.day !== null; });
@@ -3398,6 +3622,7 @@
       state.words = defaultWords();
     }
     if (legacy) mergeTextbook();
+    else if (saved && savedVer < 3) mergeDay16();
     migrateExamples();
     save();
     var today = ymd(new Date());
